@@ -1,12 +1,16 @@
-A Compression library written in Rust.
+# mts
 
-mts - Make Things Smaller
+**M**ake **T**hings **S**maller — a small, dependency-light compression library written in Rust, with one-line bindings for TypeScript/Node and Kotlin/Android.
 
-huffman works standalone on any byte stream.
+[![CI](https://github.com/pi-stachio/mts/actions/workflows/ci.yml/badge.svg)](https://github.com/pi-stachio/mts/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/mts-wasm.svg)](https://www.npmjs.com/package/mts-wasm)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-lz77 also works standalone. It produces Tokens; `compress`/`decompress` (see below) serialize those to/from bytes as part of the combined pipeline.
+## How it works
 
-lz77 and Huffman are combined into a single `compress`/`decompress` pipeline (`src/pipeline.rs`) for competitive compression ratio. The individual `huffman` and `lz77` modules are still public for anyone who wants the raw primitives.
+LZ77 finds repeated byte sequences in a 32 KiB window, then Huffman coding entropy-codes the result. `compress`/`decompress` (`src/pipeline.rs`) run both stages as a single pipeline, and never inflate an input by more than 1 byte — if compression wouldn't help, the data is stored raw instead.
+
+The `huffman` and `lz77` modules are also public individually, for anyone who wants the raw primitives.
 
 ## Usage from Rust
 
@@ -31,7 +35,7 @@ const packedText = compressString("hello world");
 const text = decompressToString(packedText);
 ```
 
-See `bindings/wasm/` for how the package is built.
+See [`bindings/wasm/`](bindings/wasm/) for how the package is built.
 
 ## Usage from Kotlin / Android
 
@@ -47,7 +51,17 @@ import com.mts.decompress
 val packed = compress(data)
 ```
 
-See `bindings/kotlin/` for how the AAR is built, and `PUBLISHING.md` for release steps.
+See [`bindings/kotlin/`](bindings/kotlin/) for how the AAR is built.
 
-ToDo:
-Make it able to run on a file from terminal.
+## Releasing
+
+Releases are cut by pushing a tag; CI builds, tests, and publishes automatically. See [`PUBLISHING.md`](PUBLISHING.md).
+
+## Roadmap
+
+- Terminal/file CLI (`mts compress <file>`)
+- Better compression ratio: separate literal/distance Huffman alphabets, lazy matching
+
+## License
+
+[MIT](LICENSE)

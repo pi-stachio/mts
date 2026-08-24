@@ -9,6 +9,11 @@ repository = "https://github.com/pi-stachio/mts"
 [workspace]
 members = ["bindings/wasm", "bindings/kotlin"]
 
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
 [dependencies]
 thiserror = "1"
 

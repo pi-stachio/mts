@@ -22,9 +22,13 @@ npm install mts-wasm
 ```
 
 ```ts
-import { compress, decompress } from "mts-wasm";
+import { compress, decompress, compressString, decompressToString } from "mts-wasm";
 
 const packed = compress(new TextEncoder().encode("hello world"));
+
+// or, for strings directly:
+const packedText = compressString("hello world");
+const text = decompressToString(packedText);
 ```
 
 See `bindings/wasm/` for how the package is built.

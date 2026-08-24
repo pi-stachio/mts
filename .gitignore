@@ -1,0 +1,10 @@
+/target
+Cargo.lock
+bindings/wasm/pkg/
+bindings/wasm/target/
+bindings/kotlin/target/
+bindings/kotlin/android/mts/src/main/jniLibs/*/
+bindings/kotlin/android/mts/generated/
+bindings/kotlin/android/.gradle/
+bindings/kotlin/android/build/
+bindings/kotlin/android/mts/build/

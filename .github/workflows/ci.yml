@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo test
+      - run: cargo clippy --all-targets -- -D warnings
+
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: jetli/wasm-pack-action@v0.4.0
+      - run: wasm-pack build --target nodejs
+        working-directory: bindings/wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node smoke-test.mjs
+        working-directory: bindings/wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mts-wasm-pkg
+          path: bindings/wasm/pkg
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - run: cargo install cargo-ndk uniffi-bindgen-cli
+      - uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27
+      - name: Build native libraries
+        working-directory: bindings/kotlin
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cargo ndk -t $abi -o android/mts/src/main/jniLibs build --release
+          done
+      - name: Generate Kotlin bindings
+        working-directory: bindings/kotlin
+        run: |
+          uniffi-bindgen generate --library ../../target/release/libmts_uniffi.so \
+            --language kotlin \
+            --out-dir android/mts/generated/uniffi/kotlin
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble AAR
+        working-directory: bindings/kotlin/android
+        run: gradle :mts:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mts-android-aar
+          path: bindings/kotlin/android/mts/build/outputs/aar/*.aar

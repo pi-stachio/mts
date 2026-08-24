@@ -3,6 +3,9 @@ name = "compression-lib"
 version = "0.1.0"
 edition = "2021"
 
+[workspace]
+members = ["bindings/wasm", "bindings/kotlin"]
+
 [dependencies]
 thiserror = "1"
 

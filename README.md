@@ -3,6 +3,7 @@
 **M**ake **T**hings **S**maller — a small, dependency-light compression library written in Rust, with one-line bindings for TypeScript/Node and Kotlin/Android.
 
 [![npm](https://img.shields.io/npm/v/mts-wasm.svg)](https://www.npmjs.com/package/mts-wasm)
+[![Github](https://img.shields.io/badge/github-repo-blue?logo=github)](https://github.com/pi-stachio/mts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## How it works

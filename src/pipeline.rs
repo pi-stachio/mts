@@ -5,6 +5,9 @@ use crate::huffman;
 const TAG_LITERAL: u8 = 0;
 const TAG_MATCH: u8 = 1;
 
+const MARKER_RAW: u8 = 0;
+const MARKER_COMPRESSED: u8 = 1;
+
 fn serialize_tokens(tokens: &[Token]) -> Vec<u8> {
     let mut out = Vec::with_capacity(tokens.len() * 2);
     for token in tokens {
@@ -61,13 +64,32 @@ fn deserialize_tokens(bytes: &[u8]) -> Result<Vec<Token>, CompressError> {
 pub fn compress(input: &[u8]) -> Result<Vec<u8>, CompressError> {
     let tokens = lz77::compress(input);
     let serialized = serialize_tokens(&tokens);
-    huffman::encode(&serialized)
+    let encoded = huffman::encode(&serialized)?;
+
+    let mut out = Vec::with_capacity(encoded.len().min(input.len()) + 1);
+    if encoded.len() < input.len() {
+        out.push(MARKER_COMPRESSED);
+        out.extend_from_slice(&encoded);
+    } else {
+        out.push(MARKER_RAW);
+        out.extend_from_slice(input);
+    }
+    Ok(out)
 }
 
 pub fn decompress(input: &[u8]) -> Result<Vec<u8>, CompressError> {
-    let serialized = huffman::decode(input)?;
-    let tokens = deserialize_tokens(&serialized)?;
-    Ok(lz77::decompress(&tokens))
+    let (marker, rest) = input.split_first().ok_or(CompressError::UnexpectedEof)?;
+    match *marker {
+        MARKER_RAW => Ok(rest.to_vec()),
+        MARKER_COMPRESSED => {
+            let serialized = huffman::decode(rest)?;
+            let tokens = deserialize_tokens(&serialized)?;
+            Ok(lz77::decompress(&tokens))
+        }
+        tag => Err(CompressError::CorruptData(format!(
+            "unknown pipeline marker {tag}"
+        ))),
+    }
 }
 
 #[cfg(test)]
@@ -100,11 +122,31 @@ mod tests {
         assert!(decompress(&[1, 2, 3]).is_err());
     }
 
+    #[test]
+    fn never_inflates_beyond_input_plus_one_byte() {
+        for data in [
+            &b""[..],
+            b"x",
+            b"hello world, hello world, hello world",
+            b"abcdefghijklmnopqrstuvwxyz",
+        ] {
+            let compressed = compress(data).unwrap();
+            assert!(compressed.len() <= data.len() + 1);
+            assert_eq!(decompress(&compressed).unwrap(), data);
+        }
+    }
+
     proptest! {
         #[test]
         fn roundtrip_arbitrary_bytes(data: Vec<u8>) {
             let compressed = compress(&data).unwrap();
             prop_assert_eq!(decompress(&compressed).unwrap(), data);
+        }
+
+        #[test]
+        fn never_inflates_beyond_input_plus_one_byte_arbitrary(data: Vec<u8>) {
+            let compressed = compress(&data).unwrap();
+            prop_assert!(compressed.len() <= data.len() + 1);
         }
     }
 }

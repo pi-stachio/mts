@@ -2,6 +2,9 @@
 name = "mts-uniffi"
 version = "0.1.0"
 edition = "2021"
+description = "UniFFI (Kotlin/Android) bindings for mts, a Huffman+LZ77 compression library"
+license = "MIT"
+repository = "https://github.com/pi-stachio/mts"
 
 [lib]
 crate-type = ["cdylib", "staticlib"]

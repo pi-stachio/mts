@@ -1,6 +1,18 @@
-Manual release steps. CI builds and packages both bindings on every push but does not publish anywhere — run these by hand when you're ready to cut a release.
-
 ## npm (`mts-wasm`)
+
+Releases are automated via `.github/workflows/publish-wasm.yml`. To cut a release:
+
+1. Bump `version` in `bindings/wasm/Cargo.toml`.
+2. Commit, then tag it as `wasm-v<version>` and push the tag, e.g.:
+   ```
+   git tag wasm-v0.1.1
+   git push origin wasm-v0.1.1
+   ```
+3. CI builds, smoke-tests, checks the tag matches the crate version, and publishes to npm using the `NPM_TOKEN` repository secret.
+
+One-time setup for `NPM_TOKEN`: on npmjs.com, generate a **Granular Access Token** scoped to just the `mts-wasm` package with read/write permission and "require two-factor authentication" turned **off** (so CI can publish without an interactive OTP), then add it as a repository secret at Settings → Secrets and variables → Actions → New repository secret, named `NPM_TOKEN`.
+
+To publish manually instead (e.g. the token isn't set up yet):
 
 ```
 cd bindings/wasm
@@ -8,8 +20,6 @@ wasm-pack build --target nodejs
 cd pkg
 npm publish
 ```
-
-Bump the version in `bindings/wasm/Cargo.toml` first; `wasm-pack` copies it into the generated `package.json`.
 
 ## Maven / JitPack (`com.mts:mts`)
 

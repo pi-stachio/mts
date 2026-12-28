@@ -79,7 +79,15 @@ jobs:
           gradle-version: "8.7"
       - name: Assemble AAR
         working-directory: bindings/kotlin/android
-        run: gradle :mts:assembleRelease
+        shell: bash
+        run: gradle :mts:assembleRelease 2>&1 | tee build.log
+      - name: Show the build error on the run page
+        if: failure()
+        working-directory: bindings/kotlin/android
+        run: |
+          [ -f build.log ] || exit 0
+          message=$(grep -E -A25 '^e: |^FAILURE|What went wrong' build.log | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Android build::$message"
       - uses: actions/upload-artifact@v4
         with:
           name: mts-android-aar

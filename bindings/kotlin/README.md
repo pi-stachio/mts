@@ -3,7 +3,7 @@ Kotlin/Android bindings for `mts`, generated with [UniFFI](https://mozilla.githu
 Building the AAR locally:
 
 ```
-cargo install cargo-ndk uniffi-bindgen-cli
+cargo install cargo-ndk --locked
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 
 cd bindings/kotlin
@@ -11,8 +11,13 @@ for abi in arm64-v8a armeabi-v7a x86_64; do
   cargo ndk -t $abi -o android/mts/src/main/jniLibs build --release
 done
 
-uniffi-bindgen generate --library ../../target/release/libmts_uniffi.so \
+# Use a debug build here: release builds are stripped, which removes the
+# metadata uniffi-bindgen needs. (On macOS the file ends in .dylib.)
+cargo build
+cargo run --features cli --bin uniffi-bindgen -- generate \
+  --library ../../target/debug/libmts_uniffi.so \
   --language kotlin \
+  --no-format \
   --out-dir android/mts/generated/uniffi/kotlin
 
 cd android

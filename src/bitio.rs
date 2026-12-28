@@ -69,6 +69,7 @@ impl<'a> BitReader<'a> {
         Some(bit)
     }
 
+    #[cfg(test)]
     pub fn read_bits(&mut self, count: u8) -> Option<u32> {
         let mut value = 0u32;
         for _ in 0..count {

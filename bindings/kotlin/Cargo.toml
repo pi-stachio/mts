@@ -9,6 +9,16 @@ repository = "https://github.com/pi-stachio/mts"
 [lib]
 crate-type = ["cdylib", "staticlib"]
 
+# Generates the Kotlin sources. Kept in this crate so the generator is always the
+# same uniffi version as the library.
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+
 [dependencies]
 compression-lib = { path = "../.." }
 thiserror = "1"
